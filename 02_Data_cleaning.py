@@ -1,38 +1,32 @@
 import json
-def clean_data(input_file, output_file):
-    with open(input_file, 'r') as f:
-        data = json.load(f)
-
+from unicodedata import name
+def clean_data(input_data):
     # Removing entries with missing name or id
-    cleaned_data = []
-    for item in data['users']:
-        if 'name' in item and item['name'] and 'id' in item and item['id']:
-            cleaned_data.append(item)
-    # removing entries with empty and invalid friends and liked_pages lists
-    for item in data['users']:
-        if 'friends' in item and 'liked_pages' in item:
-            item['friends'] = [friend for friend in item['friends'] if friend]
-            item['liked_pages'] = [page for page in item['liked_pages'] if page]
+    input_data['users'] = [user for user in input_data['users'] if user["name"].strip()]
+    # removing duplicate friends and liked pages for each user
+    for user in input_data['users']:
+        user['friends'] = list(set(user['friends']))
+        user['liked_pages'] = list(set(user['liked_pages']))
+    return input_data
 
-    # Removing duplicate entries based on id
+    #removing inactive users
+    input_data['users']=[user for user in input_data['users'] if user['friends'] or user['liked_pages']]
+
+    # Removing duplicate pages based on id
     unique_data = {}
-    for item in data['users']:
-        unique_data[item['id']] = item
-    cleaned_data = list(unique_data.values())
+    for page in input_data['pages']:
+        unique_data[page['id']] = page
+    input_data['pages']=list(unique_data.values())
+    return input_data
 
-    # removing entires of duplicate pages in pages list
-    unique_pages = {}
-    for item in data['pages']:
-        unique_pages[item['id']] = item
-    cleaned_pages = list(unique_pages.values())
-
-    with open(output_file, 'w') as f:
-        json.dump(cleaned_data, f, indent=4)
 
 def main():
     input_file = input("Enter the path to the input JSON file: ")
-    output_file = input("Enter the path to the output JSON file: ") or 'cleaned_data.json'
-    clean_data(input_file, output_file)
+    input_data = json.load(open(input_file))
+    data=clean_data(input_data)
+    json.dump(data, open('cleaned_data.json', 'w'), indent=4)
+    print("Data cleaning completed. Cleaned data saved to 'cleaned_data.json'.")
+
 
 if __name__ == "__main__":
     main()
